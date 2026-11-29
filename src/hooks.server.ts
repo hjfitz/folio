@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { Handle } from '@sveltejs/kit/hooks';
 function equal(a: string, b: string): boolean { const x = Uint8Array.from(Buffer.from(a)); const y = Uint8Array.from(Buffer.from(b)); return x.length === y.length && timingSafeEqual(x, y); }
 export const handle: Handle = async ({ event, resolve }) => {
-  const publicRoute = event.url.pathname === '/digest' || event.url.pathname === '/digest/';
+  const publicRoute = event.url.pathname === '/digest' || event.url.pathname === '/digest/' || event.url.pathname === '/digest.xml';
   if (publicRoute) { const response = await resolve(event); response.headers.set('Cache-Control', 'public, max-age=300'); return response; }
   const user = process.env.READER_USERNAME; const password = process.env.READER_PASSWORD;
   const auth = event.request.headers.get('authorization') ?? '';

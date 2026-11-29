@@ -1,6 +1,6 @@
 # Folio
 
-A private RSS/Atom reader with an explicitly opted-in public seven-day digest.
+A private RSS/Atom reader with an explicitly opted-in public seven-day digest at `/digest` (HTML) and `/digest.xml` (RSS 2.0). Both endpoints use the same cached feed snapshots, opt-ins, and rolling window.
 
 ## Local setup
 
@@ -19,7 +19,7 @@ Blob keys in the `folio` store: `config/feeds.json`, `cache/<feed-id>.json`, and
 1. Open `/` and `/feeds` without credentials: both should challenge with HTTP 401. Authenticate and add a public RSS and Atom feed.
 2. Confirm entries appear newest first, publication filtering works, and a read toggle carries across filters and survives reload. Toggle unread again.
 3. Check a failed feed displays saved entries and a failure status; a new failed feed says it has no saved entries.
-4. Opt a public test feed into the digest, open `/digest` in a private browser window with JavaScript disabled, and inspect the response HTML for original links and dates. It should not contain credentials, feed URLs, or reading history.
+4. Opt a public test feed into the digest, open `/digest` in a private browser window with JavaScript disabled and `/digest.xml` in an RSS reader, and inspect both responses for original links, dates, and matching entries. It should not contain credentials, feed URLs, or reading history.
 5. Inspect `/`, `/feeds`, and `/digest` at 360 px and 1440 px, including keyboard focus and touch targets.
 6. Test the deployed `/digest` URL from ChatGPT before adding a single “Browse this week’s feed” link to the Monday automation.
 

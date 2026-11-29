@@ -19,5 +19,8 @@ describe('route protection', () => {
     const response = await handle({ event: event('https://folio.test/digest'), resolve });
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toContain('public');
+    const rss = await handle({ event: event('https://folio.test/digest.xml'), resolve });
+    expect(rss.status).toBe(200);
+    expect(rss.headers.get('cache-control')).toContain('public');
   });
 });
