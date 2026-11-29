@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { XMLParser } from 'fast-xml-parser';
+import { decode } from 'html-entities';
 
 export type Feed = { id: string; url: string; name: string; showInReader: boolean; includeInDigest: boolean };
 export type Article = { id: string; feedId: string; publication: string; title: string; url: string; publishedAt: string | null; firstSeenAt: string; excerpt: string };
@@ -9,6 +10,17 @@ export type Config = { feeds: Feed[] };
 const array = <T>(value: T | T[] | undefined): T[] => value == null ? [] : Array.isArray(value) ? value : [value];
 const string = (value: unknown): string => value == null ? '' : typeof value === 'object' ? String((value as Record<string, unknown>)['#text'] ?? '') : String(value);
 const clean = (value: unknown): string => string(value).replace(/&nbsp;|&#160;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&#39;/gi, "'").replace(/<[^>]*>/g, ' ').replace(/\s+([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+export function cleanExcerpt(value: unknown): string {
+  const decoded = decode(decode(string(value)));
+  const plain = decoded.replace(/<[^>]*>/g, ' ').replace(/\u00a0/g, ' ').replace(/\s+([.,;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+  if (!/[\p{L}\p{N}]/u.test(plain)) return '';
+  if (plain.length < 360) return plain;
+  const prefix = plain.slice(0, 360);
+  const boundary = prefix.lastIndexOf(' ');
+  if (boundary < 0) return '';
+  const complete = prefix.slice(0, boundary);
+  return `${complete.replace(/[\s.,;:!?\u2026-]+$/u, '')}…`;
+}
 export function normalUrl(input: string): string | null {
   try { const url = new URL(input); if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null; url.hash = ''; return url.href; } catch { return null; }
 }
@@ -32,7 +44,7 @@ export function parseFeed(xml: string, feed: Feed, now: string, prior: Article[]
     const stamp = dateRaw ? Date.parse(dateRaw) : NaN;
     const publishedAt = Number.isFinite(stamp) ? new Date(stamp).toISOString() : null;
     const title = clean(entry.title) || 'Untitled article';
-    const excerpt = clean(rss ? (entry.description ?? entry['content:encoded']) : (entry.summary ?? entry.content)).slice(0, 360);
+    const excerpt = cleanExcerpt(rss ? (entry.description ?? entry['content:encoded']) : (entry.summary ?? entry.content));
     out.set(id, { id, feedId: feed.id, publication: feed.name, title, url, publishedAt, firstSeenAt: previous.get(id)?.firstSeenAt ?? now, excerpt });
   }
   return [...out.values()].sort(compareArticles).slice(0, 100);
@@ -54,5 +66,5 @@ export const markerKey = (a: Article): string => `read/${isoWeekLondon(articleTi
 export function selectArticles(feeds: Feed[], snapshots: Snapshot[], scope: 'reader' | 'digest', now = Date.now()): Article[] {
   const selected = new Set(feeds.filter((f) => scope === 'reader' ? f.showInReader : f.includeInDigest).map((f) => f.id));
   const cutoff = now - 7 * 86400000;
-  return snapshots.flatMap((s) => selected.has(s.feedId) ? s.articles : []).filter((a) => scope === 'reader' || (Date.parse(articleTime(a)) >= cutoff && Date.parse(articleTime(a)) <= now)).sort(compareArticles);
+  return snapshots.flatMap((s) => selected.has(s.feedId) ? s.articles : []).filter((a) => scope === 'reader' || (Date.parse(articleTime(a)) >= cutoff && Date.parse(articleTime(a)) <= now)).sort(compareArticles).map((article) => ({ ...article, excerpt: cleanExcerpt(article.excerpt) }));
 }

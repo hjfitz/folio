@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { articleId, isoWeekLondon, markerKey, parseFeed, selectArticles, type Feed, type Snapshot } from '../src/lib/server/model';
+import { articleId, cleanExcerpt, isoWeekLondon, markerKey, parseFeed, selectArticles, type Feed, type Snapshot } from '../src/lib/server/model';
 const feed: Feed = { id: 'fixed-feed', url: 'https://example.com/feed', name: 'Fixture', showInReader: true, includeInDigest: false };
 const rss = readFileSync(new URL('./fixtures/rss.xml', import.meta.url), 'utf8');
 const atom = readFileSync(new URL('./fixtures/atom.xml', import.meta.url), 'utf8');
@@ -20,6 +20,24 @@ describe('feed normalization', () => {
     expect(entry.url).toBe('https://example.com/atom');
     expect(entry.id).toBe(articleId(feed.id, 'tag:example.com,2026:one'));
     expect(entry.excerpt).toBe('Atom summary');
+  });
+  it('hides punctuation-only excerpts, decodes entities, and cuts at a word boundary', () => {
+    expect(cleanExcerpt('....')).toBe('');
+    expect(cleanExcerpt('&lt;p&gt;Read &#8230; more &amp;amp; more&lt;/p&gt;')).toBe('Read … more & more');
+    const long = `${'The '.repeat(89)}unfinished`;
+    expect(cleanExcerpt(long)).toBe(`${'The '.repeat(89).trimEnd()}…`);
+    expect(cleanExcerpt(long)).not.toContain('unfi…');
+    expect(cleanExcerpt('x'.repeat(400))).toBe('');
+    const xml = '<rss><channel><item><guid>entity</guid><title>Entity</title><link>https://example.com/entity</link><description>Read &#8230; more</description></item></channel></rss>';
+    expect(parseFeed(xml, feed, '2026-11-29T12:00:00Z')[0].excerpt).toBe('Read … more');
+  });
+  it('cleans excerpts already stored in feed snapshots', () => {
+    const old = parseFeed(rss, feed, '2026-11-29T12:00:00Z');
+    old[0].excerpt = '....';
+    old[1].excerpt = 'An &#8230; excerpt';
+    const snapshot: Snapshot = { feedId: feed.id, fetchedAt: null, attemptedAt: null, error: null, articles: old };
+    const result = selectArticles([feed], [snapshot], 'reader');
+    expect(result.map((article) => article.excerpt)).toEqual(['', 'An … excerpt']);
   });
   it('uses London ISO week year across rollover', () => {
     expect(isoWeekLondon('2021-01-01T12:00:00Z')).toBe('2020-W53');
