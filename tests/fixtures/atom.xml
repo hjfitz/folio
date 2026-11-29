@@ -1,0 +1,1 @@
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Fixture</title><entry><id>tag:example.com,2026:one</id><title>Atom entry</title><link rel="alternate" href="https://example.com/atom"/><updated>2026-11-28T09:00:00Z</updated><summary type="html">&lt;p&gt;Atom summary&lt;/p&gt;</summary></entry></feed>

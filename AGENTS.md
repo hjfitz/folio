@@ -1,0 +1,9 @@
+# Repository instructions
+
+- Read DESIGN.md before changing the interface. Use SvelteKit with TypeScript and Netlify's SvelteKit adapter. Keep feed fetching and Blob access in server-only modules. Prefer SvelteKit server routes and actions for deployment to Netlify Functions.
+- Keep the project single-user. Require Basic Auth on all private pages, server actions, and API routes. Read credentials from server environment variables. Fail closed when credentials are missing. Protect authenticated mutations against cross-origin requests and keep private responses out of shared caches.
+- Fetch and normalise each feed server-side into a shared per-feed cache. Compose the reader and digest from those snapshots using independent inclusion settings. Keep article URLs pointing to the original publisher.
+- Expose only the intentionally public digest and static assets without authentication. Build the digest from feeds explicitly opted in for public use. Keep credentials, feed configuration, errors containing private URLs, and reading history out of public HTML and serialized page data. Never publish tokenised feed URLs.
+- Treat feed content as untrusted. Keep output fields as escaped text, validate original links, and never render raw feed HTML. Allow only HTTP(S) feed URLs and reject local, private, and link-local destinations, including redirect targets. Bound request time, response size, redirect count, and fetch concurrency.
+- Follow existing repo conventions and keep dependencies small. Verify version-sensitive Netlify, SvelteKit, and Blob behavior against official documentation. Use static fixtures for feed and storage tests so checks can run offline. Avoid secrets in logs, repository files, and sample data.
+- Before handing off, run the repo's type checks, tests, and production build. Report any setup or deployed behavior that remains unverified.
