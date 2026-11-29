@@ -25,6 +25,11 @@ export function normalUrl(input: string): string | null {
   try { const url = new URL(input); if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null; url.hash = ''; return url.href; } catch { return null; }
 }
 export function articleId(feedId: string, identity: string): string { return createHash('sha256').update(`${feedId}\0${identity}`).digest('hex'); }
+const FEED_ACCENTS = ['#285540', '#365a78', '#704a63', '#79532f', '#52643a', '#70524b', '#445b73', '#655079'];
+export function feedAccent(feedId: string): string {
+  const index = createHash('sha256').update(feedId).digest()[0] % FEED_ACCENTS.length;
+  return FEED_ACCENTS[index];
+}
 export function parseFeed(xml: string, feed: Feed, now: string, prior: Article[] = []): Article[] {
   const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@_', textNodeName: '#text', processEntities: false });
   const doc = parser.parse(xml);

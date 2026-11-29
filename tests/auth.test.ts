@@ -9,6 +9,7 @@ describe('route protection', () => {
   it('challenges private reads and writes', async () => {
     expect((await handle({ event: event('https://folio.test/'), resolve })).status).toBe(401);
     expect((await handle({ event: event('https://folio.test/api/read', 'POST'), resolve })).status).toBe(401);
+    expect((await handle({ event: event('https://folio.test/read/' + 'a'.repeat(64)), resolve })).status).toBe(401);
   });
   it('rejects authenticated cross-origin writes', async () => {
     const auth = 'Basic ' + Buffer.from('reader:secret').toString('base64');

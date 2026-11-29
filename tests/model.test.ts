@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { articleId, cleanExcerpt, isoWeekLondon, markerKey, parseFeed, selectArticles, type Feed, type Snapshot } from '../src/lib/server/model';
+import { articleId, cleanExcerpt, feedAccent, isoWeekLondon, markerKey, parseFeed, selectArticles, type Feed, type Snapshot } from '../src/lib/server/model';
 const feed: Feed = { id: 'fixed-feed', url: 'https://example.com/feed', name: 'Fixture', showInReader: true, includeInDigest: false };
 const rss = readFileSync(new URL('./fixtures/rss.xml', import.meta.url), 'utf8');
 const atom = readFileSync(new URL('./fixtures/atom.xml', import.meta.url), 'utf8');
 describe('feed normalization', () => {
+  it('keeps a feed accent stable across article and feed URL changes', () => {
+    expect(feedAccent(feed.id)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(feedAccent(feed.id)).toBe(feedAccent({ ...feed, url: 'https://example.org/new-feed' }.id));
+    expect(feedAccent(feed.id)).toBe(feedAccent(feed.id));
+  });
   it('parses RSS, strips markup, and retains undated first-seen and IDs', () => {
     const first = parseFeed(rss, feed, '2026-11-29T12:00:00Z');
     const again = parseFeed(rss, feed, '2026-12-02T12:00:00Z', first);
